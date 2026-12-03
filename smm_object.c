@@ -5,32 +5,11 @@
 //  Created by Juyeop Kim on 2023/11/05.
 //
 
+#define _CRT_SECURE_NO_WARNINGS     //allow strncpy on Visual Studio
+
 #include "smm_common.h"
 #include "smm_object.h"
 #include <string.h>
-
-#define MAX_NODETYPE    7
-#define MAX_GRADE       9
-
-#define MAX_NODE        50
-
-#define SMMNODE_TYPE_LECTURE       0
-#define SMMNODE_TYPE_RESTAURANT    1
-#define SMMNODE_TYPE_LAMORATORY    2
-#define SMMNODE_TYPE_HOME          3
-#define SMMNODE_TYPE_GOTOLAB       4
-#define SMMNODE_TYPE_FOODCHANCE    5
-#define SMMNODE_TYPE_FESTIVAL      6
-
-#define SMMNODE_GRADE_APLUS  0
-#define SMMNODE_GRADE_AZERO  1
-#define SMMNODE_GRADE_AMINU  2
-#define SMMNODE_GRADE_BPLUS  3
-#define SMMNODE_GRADE_BZERO  4
-#define SMMNODE_GRADE_BMINU  5
-#define SMMNODE_GRADE_CPLUS  6
-#define SMMNODE_GRADE_CZERO  7
-#define SMMNODE_GRADE_CMINU  8
 
 
 static char smmNodeName[MAX_NODETYPE][MAX_CHARNAME] = {
@@ -52,61 +31,104 @@ static char smmGradeName[MAX_GRADE][MAX_CHARNAME] = {
     "B-",
     "C+",
     "C0",
-    "C-",
+    "C-"
+};
+
+static float smmGradePoint[MAX_GRADE] = {
+    4.3f, 4.0f, 3.7f,
+    3.3f, 3.0f, 2.7f,
+    2.3f, 2.0f, 1.7f
 };
 
 
+//one structure type for every object (board node, food card, festival card, grade)
+typedef struct smmObject {
+    char name[MAX_CHARNAME];    //node name / food name / festival mission / lecture name
+    smmObjType_e objType;       //what this object represents
+    int type;                   //node type (board node, grade)
+    int credit;                 //lecture credit
+    int energy;                 //required / supplied energy
+    smmGrade_e grade;           //grade (lecture history only)
+} smmObject_t;
 
-static char board_name[MAX_NODE][MAX_CHARNAME];
-static int board_type[MAX_NODE];
-static int board_credit[MAX_NODE];
-static int board_energy[MAX_NODE];
-static int board_nr=0;
 
 
 //object generation
-void smmObj_genNode(char*name, int type, int credit, int energy)
+void* smmObj_genObject(char* name, smmObjType_e objType, int type, int credit, int energy, smmGrade_e grade)
 {
-    strcpy[&board_name[board_nr][0], name];
-    board_type[board_nr] = type;
-    board_credit[board_nr] = credit;
-    board_energy[board_nr] = energy;
+    smmObject_t* ptr = (smmObject_t*)malloc(sizeof(smmObject_t));
 
-    board_nr++;
+    if (ptr == NULL)
+        return NULL;
+
+    strncpy(ptr->name, name, MAX_CHARNAME - 1);
+    ptr->name[MAX_CHARNAME - 1] = '\0';
+    ptr->objType = objType;
+    ptr->type = type;
+    ptr->credit = credit;
+    ptr->energy = energy;
+    ptr->grade = grade;
+
+    return ptr;
 }
-
 
 
 //member retrieving
-char* smmObj_getBoardName(int idx)
+char* smmObj_getObjectName(void* obj)
 {
-    return &board_name[idx][0];
+    smmObject_t* ptr = (smmObject_t*)obj;
+    return ptr->name;
 }
 
-char* smmObj_getBoardType(int idx)
+int smmObj_getObjectObjType(void* obj)
 {
-    return board_type[idx];
+    smmObject_t* ptr = (smmObject_t*)obj;
+    return ptr->objType;
 }
 
-char* smmObj_getBoardCredit(int idx)
+int smmObj_getObjectType(void* obj)
 {
-    return board_credit[idx];
+    smmObject_t* ptr = (smmObject_t*)obj;
+    return ptr->type;
 }
 
-char* smmObj_getBoardEnergy(int idx)
+int smmObj_getObjectCredit(void* obj)
 {
-    return  board_energy[idx];
+    smmObject_t* ptr = (smmObject_t*)obj;
+    return ptr->credit;
+}
+
+int smmObj_getObjectEnergy(void* obj)
+{
+    smmObject_t* ptr = (smmObject_t*)obj;
+    return ptr->energy;
+}
+
+int smmObj_getObjectGrade(void* obj)
+{
+    smmObject_t* ptr = (smmObject_t*)obj;
+    return ptr->grade;
 }
 
 
-//element to string
-char* smmObj_getNodeName(int type)
+//element to string / value
+char* smmObj_getTypeName(int type)
 {
+    if (type < 0 || type >= MAX_NODETYPE)
+        return "unknown";
     return smmNodeName[type];
 }
 
-
-char* smmObj_getNodeName(int grade)
+char* smmObj_getGradeName(int grade)
 {
+    if (grade < 0 || grade >= MAX_GRADE)
+        return "unknown";
     return smmGradeName[grade];
+}
+
+float smmObj_getGradePoint(int grade)
+{
+    if (grade < 0 || grade >= MAX_GRADE)
+        return 0.0f;
+    return smmGradePoint[grade];
 }
